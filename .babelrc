@@ -1,0 +1,9 @@
+{
+  "presets": ["next/babel"],
+  "plugins": [],
+  "env": {
+    "development": {
+      "plugins": ["@locator/babel-jsx/dist"]
+    }
+  }
+}

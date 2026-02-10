@@ -1,0 +1,33 @@
+{
+  "name": "realtor",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@chakra-ui/react": "^2.10.4",
+    "@emotion/react": "^11.13.5",
+    "@emotion/styled": "^11.13.5",
+    "axios": "^1.7.9",
+    "framer-motion": "^11.15.0",
+    "millify": "^6.1.0",
+    "next": "^14.2.21",
+    "nprogress": "^0.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-horizontal-scrolling-menu": "^5.0.2",
+    "react-icons": "^5.4.0"
+  },
+  "devDependencies": {
+    "@locator/babel-jsx": "^0.5.1",
+    "@locator/runtime": "^0.5.1",
+    "@types/node": "25.2.2",
+    "@types/react": "19.2.13",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.21"
+  }
+}
