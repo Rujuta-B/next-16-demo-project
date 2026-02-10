@@ -1,83 +1,93 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
-import { Flex, Box, Text, Button } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
+import { Box, Button, Flex, Heading, Text } from '@chakra-ui/react';
 
-import Property from '@/components/Property';
-import { baseUrl, fetchApi } from '@/utils/fetchApi';
+import PropertyCard from '@/components/PropertyCard';
 
-export const Banner = ({ purpose, title1, title2, desc1, desc2, buttonText, linkName, imageUrl }) => (
-  <Flex flexWrap='wrap' justifyContent='center' alignItems='center' m='10'>
-    <Image src={imageUrl} width={500} height={300} alt={purpose} />
-    <Box p='5'>
-      <Text color='gray.500' fontSize='sm' fontWeight='medium'>{purpose}</Text>
-      <Text fontSize='3xl' fontWeight='bold'>{title1}<br />{title2}</Text>
-      <Text fontSize='lg' paddingTop='3' paddingBottom='3' color='gray.700'>{desc1}<br />{desc2}</Text>
-      <Button fontSize='xl' bg="blue.300" color="white">
-        <Link href={linkName}>{buttonText}</Link>
-      </Button>
-    </Box>
-  </Flex>
-);
+type Property = {
+  id: string;
+  title: string;
+  purpose: 'rent' | 'buy';
+  price: number;
+  address: string;
+  beds: number;
+  baths: number;
+  area: number;
+  image: string;
+};
 
 export default function Home() {
-  const [propertiesForSale, setPropertiesForSale] = useState([]);
-  const [propertiesForRent, setPropertiesForRent] = useState([]);
+  const [rentals, setRentals] = useState<Property[]>([]);
+  const [buys, setBuys] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchProperties = async () => {
+    const load = async () => {
       try {
-        const [saleData, rentData] = await Promise.all([
-          fetchApi(`${baseUrl}/properties/list?locationExternalIDs=5002&purpose=for-sale&hitsPerPage=6`),
-          fetchApi(`${baseUrl}/properties/list?locationExternalIDs=5002&purpose=for-rent&hitsPerPage=6`),
+        const [rentRes, buyRes] = await Promise.all([
+          fetch('/api/properties?purpose=rent'),
+          fetch('/api/properties?purpose=buy'),
         ]);
-        setPropertiesForSale(saleData?.hits || []);
-        setPropertiesForRent(rentData?.hits || []);
-      } catch (error) {
-        console.error('Error fetching properties:', error);
+        const rentJson = await rentRes.json();
+        const buyJson = await buyRes.json();
+
+        setRentals((rentJson.data || []).slice(0, 3));
+        setBuys((buyJson.data || []).slice(0, 3));
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProperties();
+    load();
   }, []);
 
-  if (loading) {
-    return <Box p='4'>Loading...</Box>;
-  }
-
   return (
-    <Box>
-      <Banner
-        purpose='RENT A HOME'
-        title1='Rental Homes for'
-        title2='Everyone'
-        desc1=' Explore from Apartments, builder floors, villas'
-        desc2='and more'
-        buttonText='Explore Renting'
-        linkName='/search?purpose=for-rent'
-        imageUrl='https://bayut-production.s3.eu-central-1.amazonaws.com/image/145426814/33973352624c48628e41f2ec460faba4'
-      />
-      <Flex flexWrap='wrap'>
-        {propertiesForRent.map((property) => <Property property={property} key={property.id} />)}
+    <Box p={{ base: '4', md: '6' }}>
+      <Box
+        bg='blue.50'
+        borderRadius='xl'
+        p={{ base: '6', md: '10' }}
+        mb='8'
+      >
+        <Heading size='lg' mb='2'>Find your next home in minutes</Heading>
+        <Text color='gray.600' mb='4'>
+          Explore curated rentals and properties for sale with our new Next.js 16 experience.
+        </Text>
+        <Flex gap='3' flexWrap='wrap'>
+          <Button as={Link} href='/rent' colorScheme='blue'>Explore Renting</Button>
+          <Button as={Link} href='/buy' variant='outline' colorScheme='purple'>Explore Buying</Button>
+        </Flex>
+      </Box>
+
+      <Flex justifyContent='space-between' alignItems='center' mb='4'>
+        <Heading size='md'>Featured Rentals</Heading>
+        <Button as={Link} href='/rent' variant='link' colorScheme='blue'>View all</Button>
       </Flex>
-      <Banner
-        purpose='BUY A HOME'
-        title1=' Find, Buy & Own Your'
-        title2='Dream Home'
-        desc1=' Explore from Apartments, land, builder floors,'
-        desc2=' villas and more'
-        buttonText='Explore Buying'
-        linkName='/search?purpose=for-sale'
-        imageUrl='https://bayut-production.s3.eu-central-1.amazonaws.com/image/110993385/6a070e8e1bae4f7d8c1429bc303d2008'
-      />
-      <Flex flexWrap='wrap'>
-        {propertiesForSale.map((property) => <Property property={property} key={property.id} />)}
+      {loading ? (
+        <Text>Loading featured rentals...</Text>
+      ) : (
+        <Flex wrap='wrap' gap='4' mb='10'>
+          {rentals.map((property) => (
+            <PropertyCard key={property.id} {...property} />
+          ))}
+        </Flex>
+      )}
+
+      <Flex justifyContent='space-between' alignItems='center' mb='4'>
+        <Heading size='md'>Featured Homes for Sale</Heading>
+        <Button as={Link} href='/buy' variant='link' colorScheme='purple'>View all</Button>
       </Flex>
+      {loading ? (
+        <Text>Loading featured sales...</Text>
+      ) : (
+        <Flex wrap='wrap' gap='4'>
+          {buys.map((property) => (
+            <PropertyCard key={property.id} {...property} />
+          ))}
+        </Flex>
+      )}
     </Box>
   );
 }

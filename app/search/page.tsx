@@ -11,26 +11,29 @@ import SearchFilters from '@/components/SearchFilters';
 import { baseUrl, fetchApi } from '@/utils/fetchApi';
 import noresult from '@/assets/images/noresult.svg';
 
+type PropertyItem = any;
+
 function SearchContent() {
   const searchParams = useSearchParams();
+  const params = searchParams ?? new URLSearchParams();
   const [searchFilters, setSearchFilters] = useState(false);
-  const [properties, setProperties] = useState([]);
+  const [properties, setProperties] = useState<PropertyItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchProperties = async () => {
       setLoading(true);
       try {
-        const purpose = searchParams.get('purpose') || 'for-rent';
-        const rentFrequency = searchParams.get('rentFrequency') || 'yearly';
-        const minPrice = searchParams.get('minPrice') || '0';
-        const maxPrice = searchParams.get('maxPrice') || '1000000';
-        const roomsMin = searchParams.get('roomsMin') || '0';
-        const bathsMin = searchParams.get('bathsMin') || '0';
-        const sort = searchParams.get('sort') || 'price-desc';
-        const areaMax = searchParams.get('areaMax') || '35000';
-        const locationExternalIDs = searchParams.get('locationExternalIDs') || '5002';
-        const categoryExternalID = searchParams.get('categoryExternalID') || '4';
+        const purpose = params.get('purpose') || 'for-rent';
+        const rentFrequency = params.get('rentFrequency') || 'yearly';
+        const minPrice = params.get('minPrice') || '0';
+        const maxPrice = params.get('maxPrice') || '1000000';
+        const roomsMin = params.get('roomsMin') || '0';
+        const bathsMin = params.get('bathsMin') || '0';
+        const sort = params.get('sort') || 'price-desc';
+        const areaMax = params.get('areaMax') || '35000';
+        const locationExternalIDs = params.get('locationExternalIDs') || '5002';
+        const categoryExternalID = params.get('categoryExternalID') || '4';
 
         const data = await fetchApi(
           `${baseUrl}/properties/list?locationExternalIDs=${locationExternalIDs}&purpose=${purpose}&categoryExternalID=${categoryExternalID}&bathsMin=${bathsMin}&rentFrequency=${rentFrequency}&priceMin=${minPrice}&priceMax=${maxPrice}&roomsMin=${roomsMin}&sort=${sort}&areaMax=${areaMax}`
@@ -46,7 +49,7 @@ function SearchContent() {
     };
 
     fetchProperties();
-  }, [searchParams]);
+  }, [params]);
 
   if (loading) {
     return <Box p='4'>Loading...</Box>;
@@ -71,11 +74,11 @@ function SearchContent() {
       </Flex>
       {searchFilters && <SearchFilters />}
       <Text fontSize='2xl' p='4' fontWeight='bold'>
-        Properties {searchParams.get('purpose') || 'for-rent'}
+        Properties {params.get('purpose') || 'for-rent'}
       </Text>
       <Flex flexWrap='wrap'>
-        {properties.map((property) => (
-          <Property property={property} key={property.id} />
+        {properties.map((property, index) => (
+          <Property property={property} key={property?.id ?? property?.externalID ?? index} />
         ))}
       </Flex>
       {properties.length === 0 && (
