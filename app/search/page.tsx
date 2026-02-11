@@ -1,102 +1,119 @@
-'use client';
+import { Suspense } from 'react';
+import { Box, Container, Heading, Flex } from '@chakra-ui/react';
+import PropertyCard from '@/components/PropertyCard';
+import { PropertyListSuspense } from '@/components/SuspenseBoundaries';
+import { generateDummyProperties, filterProperties } from '@/lib/dummyData';
+import SearchFiltersServer from '@/components/SearchFiltersServer';
 
-import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import Image from 'next/image';
-import { Flex, Box, Text, Icon } from '@chakra-ui/react';
-import { BsFilter } from 'react-icons/bs';
+export const experimental_cacheComponent = true;
 
-import Property from '@/components/Property';
-import SearchFilters from '@/components/SearchFilters';
-import { baseUrl, fetchApi } from '@/utils/fetchApi';
-import noresult from '@/assets/images/noresult.svg';
+type SearchPageProps = {
+  searchParams: Promise<{
+    minPrice?: string;
+    maxPrice?: string;
+    minBeds?: string;
+    city?: string;
+    type?: string;
+    search?: string;
+  }>;
+};
 
-type PropertyItem = any;
+async function SearchResults({
+  minPrice,
+  maxPrice,
+  minBeds,
+  city,
+  type,
+  search,
+}: {
+  minPrice?: string;
+  maxPrice?: string;
+  minBeds?: string;
+  city?: string;
+  type?: string;
+  search?: string;
+}) {
+  // Simulate API delay
+  await new Promise((resolve) => setTimeout(resolve, 300));
 
-function SearchContent() {
-  const searchParams = useSearchParams();
-  const params = searchParams ?? new URLSearchParams();
-  const [searchFilters, setSearchFilters] = useState(false);
-  const [properties, setProperties] = useState<PropertyItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  let properties = generateDummyProperties(undefined, 100);
 
-  useEffect(() => {
-    const fetchProperties = async () => {
-      setLoading(true);
-      try {
-        const purpose = params.get('purpose') || 'for-rent';
-        const rentFrequency = params.get('rentFrequency') || 'yearly';
-        const minPrice = params.get('minPrice') || '0';
-        const maxPrice = params.get('maxPrice') || '1000000';
-        const roomsMin = params.get('roomsMin') || '0';
-        const bathsMin = params.get('bathsMin') || '0';
-        const sort = params.get('sort') || 'price-desc';
-        const areaMax = params.get('areaMax') || '35000';
-        const locationExternalIDs = params.get('locationExternalIDs') || '5002';
-        const categoryExternalID = params.get('categoryExternalID') || '4';
-
-        const data = await fetchApi(
-          `${baseUrl}/properties/list?locationExternalIDs=${locationExternalIDs}&purpose=${purpose}&categoryExternalID=${categoryExternalID}&bathsMin=${bathsMin}&rentFrequency=${rentFrequency}&priceMin=${minPrice}&priceMax=${maxPrice}&roomsMin=${roomsMin}&sort=${sort}&areaMax=${areaMax}`
-        );
-
-        setProperties(data?.hits || []);
-      } catch (error) {
-        console.error('Error fetching properties:', error);
-        setProperties([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProperties();
-  }, [params]);
-
-  if (loading) {
-    return <Box p='4'>Loading...</Box>;
-  }
+  properties = filterProperties(properties, {
+    minPrice: minPrice ? Number(minPrice) : undefined,
+    maxPrice: maxPrice ? Number(maxPrice) : undefined,
+    minBeds: minBeds ? Number(minBeds) : undefined,
+    city,
+    type: type as any,
+    search,
+  });
 
   return (
     <Box>
-      <Flex
-        onClick={() => setSearchFilters(!searchFilters)}
-        cursor='pointer'
-        bg='gray.100'
-        borderBottom='1px'
-        borderColor='gray.200'
-        p='2'
-        fontWeight='black'
-        fontSize='lg'
-        justifyContent='center'
-        alignItems='center'
-      >
-        <Text>Search Property By Filters</Text>
-        <Icon paddingLeft='2' w='7' as={BsFilter} />
+      <Heading size="md" mb="6">
+        {properties.length} properties found
+      </Heading>
+      <Flex wrap="wrap" gap="4">
+        {properties.length > 0 ? (
+          properties.map((property) => (
+            <PropertyCard
+              key={property.id}
+              id={property.id}
+              title={property.title}
+              purpose={property.purpose}
+              price={property.price}
+              address={property.address}
+              beds={property.beds}
+              baths={property.baths}
+              area={property.area}
+              image={property.image}
+              rating={property.rating}
+              reviews={property.reviews}
+            />
+          ))
+        ) : (
+          <Box w="full" p="8" textAlign="center" color="gray.500">
+            No properties found matching your criteria
+          </Box>
+        )}
       </Flex>
-      {searchFilters && <SearchFilters />}
-      <Text fontSize='2xl' p='4' fontWeight='bold'>
-        Properties {params.get('purpose') || 'for-rent'}
-      </Text>
-      <Flex flexWrap='wrap'>
-        {properties.map((property, index) => (
-          <Property property={property} key={property?.id ?? property?.externalID ?? index} />
-        ))}
-      </Flex>
-      {properties.length === 0 && (
-        <Flex justifyContent='center' alignItems='center' flexDir='column' marginTop='5' marginBottom='5'>
-          <Image src={noresult} alt='No results' />
-          <Text fontSize='xl' marginTop='3'>
-            No Result Found.
-          </Text>
-        </Flex>
-      )}
     </Box>
   );
 }
 
-export default function Search() {
+export default async function SearchPage({ searchParams }: SearchPageProps) {
   return (
-    <Suspense fallback={<Box p='4'>Loading...</Box>}>
-      <SearchContent />
-    </Suspense>
+    <Container maxW="container.xl" py="6">
+      <Heading mb="6">Advanced Property Search</Heading>
+
+      <Flex gap="6">
+        {/* Filters Sidebar */}
+        <Box w={{ base: '100%', md: '250px' }} flexShrink={0}>
+          <Suspense fallback={<Box bg="gray.100" h="96" borderRadius="lg" />}>
+            <SearchFiltersServer />
+          </Suspense>
+        </Box>
+
+        {/* Results Section */}
+        <Box flex="1">
+          <PropertyListSuspense>
+            <SearchResultsWrapper searchParams={searchParams} />
+          </PropertyListSuspense>
+        </Box>
+      </Flex>
+    </Container>
+  );
+}
+
+async function SearchResultsWrapper({ searchParams }: { searchParams: Promise<any> }) {
+  const params = await searchParams;
+  return (
+    <SearchResults
+      minPrice={params.minPrice}
+      maxPrice={params.maxPrice}
+      minBeds={params.minBeds}
+      city={params.city}
+      type={params.type}
+      search={params.search}
+    />
   );
 }

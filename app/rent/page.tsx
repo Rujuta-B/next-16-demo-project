@@ -1,55 +1,58 @@
-'use client';
-
-import { useEffect, useState } from 'react';
-import { Box, Flex, Heading, Text } from '@chakra-ui/react';
-
+import { Suspense } from 'react';
+import { Box, Container, Heading, Flex } from '@chakra-ui/react';
 import PropertyCard from '@/components/PropertyCard';
+import { PropertyListSuspense } from '@/components/SuspenseBoundaries';
+import { generateDummyProperties } from '@/lib/dummyData';
 
-type Property = {
-  id: string;
-  title: string;
-  purpose: 'rent' | 'buy';
-  price: number;
-  address: string;
-  beds: number;
-  baths: number;
-  area: number;
-  image: string;
-};
+export const experimental_cacheComponent = true;
 
-export default function RentPage() {
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch('/api/properties?purpose=rent');
-        const json = await res.json();
-        setProperties(json.data || []);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    load();
-  }, []);
+async function RentalListings() {
+  // Simulate API call
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  const rentals = generateDummyProperties('rent', 100);
 
   return (
-    <Box p={{ base: '4', md: '6' }}>
-      <Heading size='lg' mb='2'>Explore Renting</Heading>
-      <Text color='gray.500' mb='6'>
-        Discover curated rental homes with the best amenities and locations.
-      </Text>
-      {loading ? (
-        <Text>Loading rental homes...</Text>
-      ) : (
-        <Flex wrap='wrap' gap='4'>
-          {properties.map((property) => (
-            <PropertyCard key={property.id} {...property} />
-          ))}
-        </Flex>
-      )}
+    <Box>
+      <Heading size="md" mb="6">
+        {rentals.length} Properties Available for Rent
+      </Heading>
+      <Flex wrap="wrap" gap="4">
+        {rentals.map((property) => (
+          <PropertyCard
+            key={property.id}
+            id={property.id}
+            title={property.title}
+            purpose={property.purpose}
+            price={property.price}
+            address={property.address}
+            beds={property.beds}
+            baths={property.baths}
+            area={property.area}
+            image={property.image}
+            rating={property.rating}
+            reviews={property.reviews}
+          />
+        ))}
+      </Flex>
     </Box>
+  );
+}
+
+export default function RentPage() {
+  return (
+    <Container maxW="container.xl" py="6">
+      <Box mb="8">
+        <Heading size="lg" mb="2">
+          Properties for Rent
+        </Heading>
+        <Box color="gray.600">
+          Explore our curated selection of rental properties across major cities.
+        </Box>
+      </Box>
+
+      <PropertyListSuspense>
+        <RentalListings />
+      </PropertyListSuspense>
+    </Container>
   );
 }
